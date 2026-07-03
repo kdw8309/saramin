@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>사람인 채용정보 크롤러 대시보드</title>
+    <!-- Google Fonts 및 FontAwesome 로드 -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(20, 28, 47, 0.7);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --primary-glow: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%);
+            --accent-glow: linear-gradient(135deg, #f02fc2 0%, #6094ea 100%);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --success-color: #10b981;
+            --error-color: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', 'Noto Sans KR', sans-serif;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(0, 198, 255, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(240, 47, 194, 0.04) 0%, transparent 40%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 550px;
+            padding: 20px;
+            z-index: 10;
+        }
+
+        /* 글라스모피즘 카드 디자인 */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 25px 60px rgba(0, 114, 253, 0.15);
+        }
+
+        /* 카드 헤더 디자인 */
+        .card-header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .logo-icon {
+            font-size: 3rem;
+            background: var(--primary-glow);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 15px;
+            display: inline-block;
+            filter: drop-shadow(0 4px 10px rgba(0, 198, 255, 0.2));
+            animation: pulse 2s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.05); }
+        }
+
+        .card-header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .card-header p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+        }
+
+        /* 검색 입력 폼 */
+        .form-group {
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            transition: color 0.3s ease;
+        }
+
+        .input-control {
+            width: 100%;
+            background: rgba(10, 15, 30, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 16px 16px 16px 48px;
+            color: var(--text-main);
+            font-size: 1rem;
+            font-family: inherit;
+            outline: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .input-control:focus {
+            border-color: #00c6ff;
+            box-shadow: 0 0 15px rgba(0, 198, 255, 0.2);
+            background: rgba(10, 15, 30, 0.8);
+        }
+
+        .input-control:focus + .input-icon {
+            color: #00c6ff;
+        }
+
+        /* 네온 그라디언트 버튼 */
+        .btn-submit {
+            width: 100%;
+            background: var(--primary-glow);
+            border: none;
+            border-radius: 14px;
+            padding: 16px;
+            color: #ffffff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 8px 20px rgba(0, 114, 255, 0.3);
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+        .btn-submit:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 12px 25px rgba(0, 114, 255, 0.4);
+            filter: brightness(1.1);
+        }
+
+        .btn-submit:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .btn-submit:disabled {
+            background: #374151;
+            box-shadow: none;
+            color: var(--text-muted);
+            cursor: not-allowed;
+        }
+
+        /* 로딩 스피너 및 프로그레스바 */
+        .loader-container {
+            display: none;
+            margin-top: 30px;
+            text-align: center;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .loader-spinner {
+            font-size: 2.2rem;
+            color: #00c6ff;
+            animation: spin 1.2s linear infinite;
+            margin-bottom: 15px;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loader-text {
+            font-size: 0.95rem;
+            font-weight: 500;
+            margin-bottom: 10px;
+            color: var(--text-main);
+        }
+
+        .loader-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 18px;
+            line-height: 1.4;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--primary-glow);
+            border-radius: 3px;
+            transition: width 0.1s linear;
+        }
+
+        /* 피드백 박스 */
+        .feedback-box {
+            display: none;
+            margin-top: 30px;
+            padding: 18px;
+            border-radius: 14px;
+            text-align: center;
+            font-size: 0.9rem;
+            font-weight: 500;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        .feedback-success {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            color: var(--success-color);
+        }
+
+        .feedback-error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: var(--error-color);
+        }
+
+        .feedback-icon {
+            font-size: 1.5rem;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        /* 하단 카피라이트 */
+        .footer {
+            text-align: center;
+            margin-top: 25px;
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.2);
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <!-- 대시보드 헤더 -->
+        <div class="card-header">
+            <span class="logo-icon"><i class="fa-solid fa-file-excel"></i></span>
+            <h1>사람인 채용정보 크롤러</h1>
+            <p>1인 전용 데이터 수집 및 다운로드 센터</p>
+        </div>
+
+        <!-- 검색어 입력 영역 -->
+        <div class="form-group">
+            <label for="keyword">수집 키워드</label>
+            <div class="input-wrapper">
+                <input type="text" id="keyword" class="input-control" placeholder="검색어를 입력하세요 (예: java, 스프링)" value="java">
+                <span class="input-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+            </div>
+        </div>
+
+        <!-- 수집 개수 선택 영역 (6단계 동적 옵션) -->
+        <div class="form-group">
+            <label for="limit">최대 수집 개수</label>
+            <div class="input-wrapper">
+                <select id="limit" class="input-control" style="padding-left: 18px; appearance: none; -webkit-appearance: none;">
+                    <option value="5">5 개 (약 8초 소요)</option>
+                    <option value="10" selected>10 개 (약 15초 소요)</option>
+                    <option value="20">20 개 (약 30초 소요)</option>
+                    <option value="50">50 개 (약 1분 15초 소요)</option>
+                    <option value="100">100 개 (약 2분 30초 소요)</option>
+                </select>
+                <span class="input-icon" style="left: auto; right: 18px; pointer-events: none;"><i class="fa-solid fa-chevron-down"></i></span>
+            </div>
+        </div>
+
+        <!-- 수집 버튼 -->
+        <button id="btnSubmit" class="btn-submit">
+            <i class="fa-solid fa-circle-down"></i> 수집 및 엑셀 다운로드
+        </button>
+
+        <!-- 로딩 표시기 -->
+        <div id="loader" class="loader-container">
+            <span class="loader-spinner"><i class="fa-solid fa-circle-notch"></i></span>
+            <div class="loader-text">사람인 데이터 분석 및 추출 중</div>
+            <div class="loader-desc">서버 부하와 차단 예방을 위해 각 상세 페이지를 1.5초 간격으로 스캔합니다.</div>
+            <div class="progress-bar-bg">
+                <div id="progressBar" class="progress-bar-fill"></div>
+            </div>
+        </div>
+
+        <!-- 결과 피드백 박스 -->
+        <div id="feedback" class="feedback-box">
+            <span id="feedbackIcon" class="feedback-icon"></span>
+            <span id="feedbackMessage"></span>
+        </div>
+    </div>
+    <div class="footer">
+        © 2026 Saramin Crawler Dashboard. All rights reserved.
+    </div>
+</div>
+
+<script>
+    const btnSubmit = document.getElementById('btnSubmit');
+    const keywordInput = document.getElementById('keyword');
+    const limitSelect = document.getElementById('limit');
+    const loader = document.getElementById('loader');
+    const progressBar = document.getElementById('progressBar');
+    const feedback = document.getElementById('feedback');
+    const feedbackMessage = document.getElementById('feedbackMessage');
+    const feedbackIcon = document.getElementById('feedbackIcon');
+
+    btnSubmit.addEventListener('click', async () => {
+        const keyword = keywordInput.value.trim();
+        if (!keyword) {
+            showFeedback('오류: 검색어를 입력해주셔야 합니다.', false);
+            return;
+        }
+
+        const limit = limitSelect.value;
+        const limitText = limitSelect.options[limitSelect.selectedIndex].text;
+
+        // UI 상태 초기화
+        btnSubmit.disabled = true;
+        feedback.style.display = 'none';
+        loader.style.display = 'block';
+        progressBar.style.width = '0%';
+
+        // 안내 텍스트 동적 수정
+        document.querySelector('.loader-text').textContent = `사람인 데이터 분석 및 추출 중 (${limit}개 스캔)`;
+        document.querySelector('.loader-desc').textContent = `IP 차단 및 서버 과부하를 방지하기 위해 1.5초 간격으로 조심스럽게 조회하고 있습니다. (${limitText})`;
+
+        // 모의 프로그레스 진행 (선택된 개수에 비례하여 진행 가속화)
+        let progress = 0;
+        let stepSpeed = 0.08;
+        // 개수가 많을수록 로딩바 상승 속도를 서서히 조율
+        if (limit > 20) stepSpeed = 0.02;
+        else if (limit > 10) stepSpeed = 0.05;
+
+        const progressInterval = setInterval(() => {
+            if (progress < 94) {
+                progress += (100 - progress) * stepSpeed; 
+                progressBar.style.width = progress + '%';
+            }
+        }, 300);
+
+        try {
+            // API 호출 (키워드 및 수집 제한 개수 파라미터 전달)
+            const response = await fetch(`/api/crawl?keyword=${encodeURIComponent(keyword)}&limit=${limit}`);
+            
+            clearInterval(progressInterval);
+            progressBar.style.width = '100%';
+
+            if (!response.ok) {
+                throw new Error('서버 크롤링 중 오류가 발생했거나 응답이 비정상적입니다.');
+            }
+
+            // 파일 스트림 데이터 가져오기
+            const blob = await response.blob();
+            
+            // 파일명 헤더 추출 시도
+            const disposition = response.headers.get('content-disposition');
+            let filename = `사람인_채용정보_${keyword}.xlsx`;
+            if (disposition && disposition.indexOf('attachment') !== -1) {
+                const filenameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/;
+                const matches = filenameRegex.exec(disposition);
+                if (matches != null && matches[1]) { 
+                    filename = decodeURIComponent(matches[1].replace(/['"]/g, '').replace('UTF-8\'\'', ''));
+                }
+            }
+
+            // 가상 a태그 생성하여 브라우저 강제 다운로드 작동
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            
+            // 리소스 메모리 해제
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+
+            // 성공 피드백 제공
+            showFeedback('성공적으로 수집하여 다운로드를 완료했습니다!', true);
+
+        } catch (error) {
+            clearInterval(progressInterval);
+            showFeedback(error.message, false);
+        } finally {
+            btnSubmit.disabled = false;
+            // 1.5초 후에 로딩바 부드럽게 퇴장
+            setTimeout(() => {
+                loader.style.display = 'none';
+            }, 1500);
+        }
+    });
+
+    function showFeedback(message, isSuccess) {
+        feedback.style.display = 'block';
+        feedbackMessage.textContent = message;
+        
+        if (isSuccess) {
+            feedback.className = 'feedback-box feedback-success';
+            feedbackIcon.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+        } else {
+            feedback.className = 'feedback-box feedback-error';
+            feedbackIcon.innerHTML = '<i class="fa-solid fa-circle-xmark"></i>';
+        }
+    }
+</script>
+
+</body>
+</html>
